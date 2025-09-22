@@ -1,0 +1,225 @@
+:root {
+  --sidebar-width: 440px;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+/* App layout */
+.app {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: #0b1220;
+  color: #dbe2f2;
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+}
+
+.sidebar {
+  width: var(--sidebar-width);
+  background: #0e1730;
+  border-right: 1px solid #23324f;
+  margin-top: 20px;
+  padding: 32px 16px 12px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  
+}
+
+.sidebar-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  background: linear-gradient(180deg, #0e1730 0%, #0e1730 80%, rgba(14,23,48,0) 100%);
+  backdrop-filter: blur(2px);
+}
+
+.sidebar h1 {
+  font-size: 20px;
+  letter-spacing: 0.2px;
+  margin: 0 0 6px;
+}
+
+.sidebar .subtitle {
+  font-size: 13px;
+  color: #91a0c7;
+  margin-bottom: 14px;
+}
+
+.filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filters input {
+  flex: 1;
+  padding: 10px 12px;
+  background: #0b1430;
+  border: 1px solid #23324f;
+  color: #dbe2f2;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.flight-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  max-height: calc(100vh - 240px);
+}
+
+.flight-card {
+  background: #0b1430;
+  border: 1px solid #23324f;
+  border-radius: 10px;
+  padding: 16px 14px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  min-height: 118px; /* ~3 cards in view */
+}
+
+.flight-card.active {
+  outline: 2px solid #4f9cff;
+}
+
+.flight-card:hover {
+  background: #0f1a3b;
+  border-color: #2b3e63;
+}
+
+.flight-title {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.flight-meta {
+  display: grid;
+  grid-template-columns: 1fr;
+  row-gap: 4px;
+  font-size: 13px;
+  color: #a9b6d3;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  border: 1px solid transparent;
+}
+.status-chip.active { color: #cfe4ff; background: rgba(79,156,255,0.14); border-color: rgba(79,156,255,0.35); }
+.status-chip.scheduled { color: #cbd5e1; background: rgba(148,163,184,0.14); border-color: rgba(148,163,184,0.35); }
+.status-chip.unknown { color: #fce7b2; background: rgba(251,191,36,0.14); border-color: rgba(251,191,36,0.35); }
+.status-chip.cancelled { color: #ffd1d1; background: rgba(255,107,107,0.14); border-color: rgba(255,107,107,0.35); }
+
+.flight-meta .airline { color: #d3dbef; font-weight: 600; }
+.flight-meta .route { color: #9fb1d8; }
+.flight-meta .time { color: #8ea4d1; font-size: 12px; }
+
+.map-wrap {
+  flex: 1;
+  position: relative;
+}
+
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+}
+
+.legend {
+  position: absolute;
+  left: calc(var(--sidebar-width) + 12px);
+  bottom: 12px;
+  background: rgba(14, 23, 48, 0.9);
+  border: 1px solid #23324f;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.mobile-toggle {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+}
+
+.mobile-toggle button {
+  padding: 8px 10px;
+  background: #132040;
+  border: 1px solid #23324f;
+  color: #dbe2f2;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.sidebar.hidden { display: none; }
+.map-wrap.full { height: 100vh; }
+
+/* Responsive: stack for mobile */
+@media (max-width: 900px) {
+  .app {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+    height: 44vh;
+    border-right: none;
+    border-bottom: 1px solid #23324f;
+  }
+  .map-wrap {
+    height: 56vh;
+  }
+  .legend {
+    left: 12px;
+  }
+}
+
+.logo {
+  height: 6em;
+  padding: 1.5em;
+  will-change: filter;
+  transition: filter 300ms;
+}
+.logo:hover {
+  filter: drop-shadow(0 0 2em #646cffaa);
+}
+.logo.react:hover {
+  filter: drop-shadow(0 0 2em #61dafbaa);
+}
+
+@keyframes logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a:nth-of-type(2) .logo {
+    animation: logo-spin infinite 20s linear;
+  }
+}
+
+.card {
+  padding: 2em;
+}
+
+.read-the-docs {
+  color: #888;
+}
