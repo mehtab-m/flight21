@@ -113,41 +113,102 @@ function generateSyntheticFlights(count = 250) {
 // You can paste the full JSON into window.SAMPLE_FLIGHTS in index.html to avoid bundling huge constants
 
 function normalizeFlights(raw) {
-  const list = raw?.data ?? []
-  return list
-    .map((f, idx) => {
-      const depIata = f?.departure?.iata || undefined
-      const arrIata = f?.arrival?.iata || undefined
-      const depPos = depIata && airportToLatLng[depIata]
-      const arrPos = arrIata && airportToLatLng[arrIata]
-      // Pick a position to place marker: active -> midpoint; scheduled -> departure; unknown -> departure
-      let latlng = depPos || arrPos || undefined
-      if (depPos && arrPos && f.flight_status === 'active') {
-        latlng = {
-          lat: (depPos.lat + arrPos.lat) / 2,
-          lng: (depPos.lng + arrPos.lng) / 2,
+  // Case 1: aviationstack-like { data: [...] }
+  if (Array.isArray(raw?.data)) {
+    const list = raw.data
+    return list
+      .map((f, idx) => {
+        const depIata = f?.departure?.iata || undefined
+        const arrIata = f?.arrival?.iata || undefined
+        const depPos = depIata && airportToLatLng[depIata]
+        const arrPos = arrIata && airportToLatLng[arrIata]
+        let latlng = depPos || arrPos || undefined
+        if (depPos && arrPos && f.flight_status === 'active') {
+          latlng = { lat: (depPos.lat + arrPos.lat) / 2, lng: (depPos.lng + arrPos.lng) / 2 }
         }
-      }
-      // Compute bearing from departure to arrival for icon rotation (0 if unknown)
-      const bearing = depPos && arrPos ? computeBearing(depPos, arrPos) : 0
-      return {
-        id: `${idx}-${f?.flight?.iata || f?.flight?.icao || f?.flight?.number || 'NA'}`,
-        status: f?.flight_status || 'unknown',
-        airline: f?.airline?.name || 'Unknown Airline',
-        code: f?.flight?.iata || f?.flight?.icao || f?.flight?.number || '—',
-        departureIata: depIata,
-        arrivalIata: arrIata,
-        departureAirport: f?.departure?.airport || '—',
-        arrivalAirport: f?.arrival?.airport || '—',
-        scheduledDep: f?.departure?.scheduled || '—',
-        scheduledArr: f?.arrival?.scheduled || '—',
-        latlng,
-        bearing,
-        depPos,
-        arrPos,
-      }
-    })
-    .filter(f => !!f.latlng)
+        const bearing = depPos && arrPos ? computeBearing(depPos, arrPos) : 0
+        return {
+          id: `${idx}-${f?.flight?.iata || f?.flight?.icao || f?.flight?.number || 'NA'}`,
+          status: f?.flight_status || 'unknown',
+          airline: f?.airline?.name || 'Unknown Airline',
+          code: f?.flight?.iata || f?.flight?.icao || f?.flight?.number || '—',
+          departureIata: depIata,
+          arrivalIata: arrIata,
+          departureAirport: f?.departure?.airport || '—',
+          arrivalAirport: f?.arrival?.airport || '—',
+          scheduledDep: f?.departure?.scheduled || '—',
+          scheduledArr: f?.arrival?.scheduled || '—',
+          latlng,
+          bearing,
+          depPos,
+          arrPos,
+        }
+      })
+      .filter(f => !!f.latlng)
+  }
+
+  // Case 2: OpenSky-like { states: [...] } where each state is an array
+  if (Array.isArray(raw?.states)) {
+    return raw.states
+      .map((s, idx) => {
+        const lon = s?.[5]
+        const lat = s?.[6]
+        if (typeof lon !== 'number' || typeof lat !== 'number') return null
+        const track = typeof s?.[10] === 'number' ? s[10] : 0
+        const callsign = (s?.[1] || '').trim()
+        const icao24 = s?.[0]
+        return {
+          id: `${idx}-${callsign || icao24 || 'NA'}`,
+          status: 'active',
+          airline: s?.[2] || 'Unknown',
+          code: callsign || icao24 || '—',
+          departureIata: undefined,
+          arrivalIata: undefined,
+          departureAirport: '—',
+          arrivalAirport: '—',
+          scheduledDep: '—',
+          scheduledArr: '—',
+          latlng: { lat, lng: lon },
+          bearing: track,
+          depPos: undefined,
+          arrPos: undefined,
+        }
+      })
+      .filter(Boolean)
+  }
+
+  // Case 3: Raw array of states
+  if (Array.isArray(raw)) {
+    return raw
+      .map((s, idx) => {
+        const lon = s?.[5]
+        const lat = s?.[6]
+        if (typeof lon !== 'number' || typeof lat !== 'number') return null
+        const track = typeof s?.[10] === 'number' ? s[10] : 0
+        const callsign = (s?.[1] || '').trim()
+        const icao24 = s?.[0]
+        return {
+          id: `${idx}-${callsign || icao24 || 'NA'}`,
+          status: 'active',
+          airline: s?.[2] || 'Unknown',
+          code: callsign || icao24 || '—',
+          departureIata: undefined,
+          arrivalIata: undefined,
+          departureAirport: '—',
+          arrivalAirport: '—',
+          scheduledDep: '—',
+          scheduledArr: '—',
+          latlng: { lat, lng: lon },
+          bearing: track,
+          depPos: undefined,
+          arrPos: undefined,
+        }
+      })
+      .filter(Boolean)
+  }
+
+  // Fallback: nothing parsable
+  return []
 }
 
 // Bearing calculation (degrees) from point A to B
@@ -191,9 +252,8 @@ function buildGreatCircle(a, b, segments = 64) {
 
 function App() {
   const rawProvided = (window)?.SAMPLE_FLIGHTS || sample
-  const synthetic = useMemo(() => generateSyntheticFlights(300), [])
-  const combined = useMemo(() => ({ data: [...(rawProvided?.data ?? []), ...(synthetic?.data ?? [])] }), [rawProvided, synthetic])
-  const flights = useMemo(() => normalizeFlights(combined), [combined])
+  // Use only the provided data (no synthetic augmentation)
+  const flights = useMemo(() => normalizeFlights(rawProvided), [rawProvided])
   const [query, setQuery] = useState('')
   const [activeId, setActiveId] = useState(null)
   const [showRoutes, setShowRoutes] = useState(true)
